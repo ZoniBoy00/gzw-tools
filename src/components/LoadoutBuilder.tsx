@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import LoadoutCost from './LoadoutCost';
 import { useLoadoutStock } from '../hooks/useLoadoutStock';
-import { decodeLoadout, loadoutShareUrl } from '../lib/loadoutShare';
+import { loadoutShareUrl } from '../lib/loadoutShare';
+import { prepareLoadouts } from '../lib/loadoutImport';
+import type { Loadout } from '../lib/loadoutImport';
 import TabBar from './ui/TabBar';
 import { RECOMMENDATIONS } from '../data/armor';
 import { useDataContext } from '../lib/useDataContext';
@@ -9,17 +11,6 @@ import { useToast } from '../lib/useToast';
 import type { AmmoRound, ArmorVest, Helmet, WeaponEntry } from '../data/types';
 
 // ─── Types ───
-
-interface Loadout {
-  id: string;
-  name: string;
-  weapons: string[];
-  vest: string;
-  helmet: string;
-  ammo: string[];
-  notes: string;
-  createdAt: string;
-}
 
 const LS_KEY = 'gzw-loadouts';
 
@@ -132,7 +123,8 @@ export default function LoadoutBuilder() {
 function Builder({ weapons, vests, helmets, ammo }: { weapons: WeaponEntry[]; vests: ArmorVest[]; helmets: Helmet[]; ammo: AmmoRound[] }) {
   const toast = useToast();
   const stock = useLoadoutStock();
-  const [loadouts, setLoadouts] = useState<Loadout[]>(loadLoadouts);
+  const [initial] = useState(() => prepareLoadouts(loadLoadouts(), window.location.search, genId(), new Date().toISOString()));
+  const [loadouts, setLoadouts] = useState<Loadout[]>(initial.loadouts);
   const [editing, setEditing] = useState<Loadout | null>(null);
   const [name, setName] = useState('');
   const [weaponSearch, setWeaponSearch] = useState('');
@@ -143,27 +135,22 @@ function Builder({ weapons, vests, helmets, ammo }: { weapons: WeaponEntry[]; ve
   const [notes, setNotes] = useState('');
   const [showForm, setShowForm] = useState(false);
 
-  // Import a loadout shared via ?loadout=
+  // Persist the prepared import once. Consuming the parameter also guards
+  // against StrictMode replaying this effect or the toast callback changing.
   useEffect(() => {
+    if (initial.encoded === null) return;
     const params = new URLSearchParams(window.location.search);
-    const encoded = params.get('loadout');
-    if (!encoded) return;
-    const shared = decodeLoadout(encoded);
+    if (params.get('loadout') !== initial.encoded) return;
     params.delete('loadout');
     const rest = params.toString();
-    window.history.replaceState(null, '', `${window.location.pathname}${rest ? `?${rest}` : ''}`);
-    if (!shared) {
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}${rest ? `?${rest}` : ''}${window.location.hash}`);
+    if (!initial.shared) {
       toast('That shared loadout link is invalid', 'error');
       return;
     }
-    setLoadouts((current) => {
-      const updated = [...current, { ...shared, id: genId(), createdAt: new Date().toISOString() }];
-      saveLoadouts(updated);
-      return updated;
-    });
-    toast(`Imported loadout "${shared.name}"`, 'success');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    saveLoadouts(initial.loadouts);
+    toast(`Imported loadout "${initial.shared.name}"`, 'success');
+  }, [initial, toast]);
 
   const share = async (l: Loadout) => {
     const url = loadoutShareUrl(l, window.location.origin);

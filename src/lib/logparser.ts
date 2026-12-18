@@ -70,7 +70,6 @@ export function parseLog(text: string, onProgress?: (percent: number) => void): 
   let startDate: Date | null = null;
   let endDate: Date | null = null;
   const performance: PerformanceSample[] = [];
-  let tickTrackerCount = 0;
   let maxTickDelay = 0;
 
   onProgress?.(0);
@@ -166,7 +165,6 @@ export function parseLog(text: string, onProgress?: (percent: number) => void): 
         if (delayMatch) {
           const delay = parseFloat(delayMatch[1]);
           performance.push({ timestamp: ts, type: 'tick_delay', value: delay });
-          tickTrackerCount++;
           if (delay > maxTickDelay) maxTickDelay = delay;
         }
       }
