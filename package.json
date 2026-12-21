@@ -15,10 +15,10 @@
   },
   "dependencies": {
     "@fortawesome/fontawesome-free": "^7.3.1",
-    "@zoniboy/gzw-data-client": "^0.9.6",
+    "@zoniboy/gzw-data-client": "^0.9.9",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router-dom": "^7.18.6"
+    "react-router-dom": "^7.18.8"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
